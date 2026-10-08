@@ -137,7 +137,24 @@ export const GlobalConfigCollection: Collection = {
   ],
 };
 ```
-You may have noticed that we need to define a new Type, `CmsConfigSocialLink` in the tina data file. My tina data file already differed from where Kevin left off because I made some tweaks to filter in the GraphQL queries and take some query params, so I will include the entire file below:  
+You may have noticed that we need to define a new Type, `CmsConfigSocialLink` in the tina data file. The most important changes are to create the query that Astro pages will use to get the global config and export the `CmsConfigSocialLink` and other types.
+
+**`src/lib/tina/data.ts`**
+```typescript
+export const getConfig = () =>
+  requestWithMetadata(client.queries.config({ relativePath: 'config.json' }));
+...
+export type CmsConfig = Awaited<ReturnType<typeof getConfig>>['data']['config'];
+...
+export type CmsConfigNav = NonNullable<NonNullable<CmsConfig['nav']>[number]>;
+export type CmsConfigSocialLink = NonNullable<
+  NonNullable<CmsConfig['socialLinks']>[number]
+>;
+export type CmsConfigSeo = NonNullable<CmsConfig['seo']>;
+...
+```
+
+My tina data file already differed from where Kevin left off because I made some tweaks to filter in the GraphQL queries and take some query params, so I will include the entire file below:  
 
 **`src/lib/tina/data.ts`**
 ```typescript
