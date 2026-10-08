@@ -157,7 +157,54 @@ import { AuthorsCollection } from './collections/authors';
   },
 });
 ```
+We need a place to store the global configuration for the users that will be editing things using the Tina Admin UI. We will treat it as content, same as we treated the authors. In the `src/content/` folder, add this file to mirror the existing content of the navigation menus in the SiteHeader and SiteFooter:   
 
+**`src/content/config/config.json`**
+```json
+{
+  "seo": {
+    "title": "Travel Food Fun",
+    "description": "Discover the perfect blend of adventure and flavor!",
+    "siteOwner": "TinaCMS + Astro + Kevin Powell",
+    "logo": "/images/logo.svg"
+  },
+  "nav": [
+    {
+      "title": "Home",
+      "link": "/"
+    },
+    {
+      "title": "Articles",
+      "link": "/articles"
+    },
+    {
+      "title": "About",
+      "link": "/about"
+    },
+    {
+      "title": "Contact",
+      "link": "/contact"
+    }
+  ],
+  "socialLinks": [
+    {
+      "title": "Instagram",
+      "link": "https://instagram.com/tff",
+      "icon": "/images/instagram.svg"
+    },
+    {
+      "title": "Twitter",
+      "link": "https://twitter.com/tff",
+      "icon": "/images/twitter.svg"
+    },
+    {
+      "title": "Facebook",
+      "link": "https://facebook.com/tff",
+      "icon": "/images/facebook.svg"
+    }
+  ]
+}
+```
 You may have noticed in the collection field definitions that we need to define a new Type, `CmsConfigSocialLink`, in the tina data file. The most important changes are to create the query that Astro pages will use to get the global config and export the `CmsConfigSocialLink` and other types.
 
 **`src/lib/tina/data.ts`**
