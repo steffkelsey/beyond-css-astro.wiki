@@ -143,15 +143,21 @@ You may have noticed that we need to define a new Type, `CmsConfigSocialLink` in
 ```typescript
 export const getConfig = () =>
   requestWithMetadata(client.queries.config({ relativePath: 'config.json' }));
+
 ...
+
 export type CmsConfig = Awaited<ReturnType<typeof getConfig>>['data']['config'];
+
 ...
+
 export type CmsConfigNav = NonNullable<NonNullable<CmsConfig['nav']>[number]>;
 export type CmsConfigSocialLink = NonNullable<
   NonNullable<CmsConfig['socialLinks']>[number]
 >;
 export type CmsConfigSeo = NonNullable<CmsConfig['seo']>;
+
 ...
+
 ```
 
 My tina data file already differed from where Kevin left off because I made some tweaks to filter in the GraphQL queries and take some query params, so I will include the entire file below:  
@@ -224,6 +230,43 @@ export type CmsConfigSeo = NonNullable<CmsConfig['seo']>;
 
 /** Tina rich-text bodies are typed as `any` in the generated client; this is what `<TinaMarkdown>` expects. */
 export type RichText = TinaRichTextContent;
+```
+
+Next, we need to register our TinaIslands that will be using CmsConfig objects from our new GlobalConfig Collection. I included the entire
+`tina/islands.ts` file below since it was not something we went over at all in the BeyondCSS course (they didn't exit for Astro at the time).  
+
+**`src/lib/tina/islands.ts`**
+```typescript
+// @ts-nocheck (generated types/client appear after your first tinacms dev run)
+import type { IslandRegistry } from '@tinacms/astro/experimental';
+import type { QueryResult } from '@tinacms/astro/data';
+
+import type { ConfigQuery } from '../../tina/__generated__/types';
+import type { CmsConfig } from './data';
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { getConfig } from './data';
+
+export const islands: IslandRegistry = {
+  global: {
+    fetch: () => getConfig(),
+    component: SiteHeader,
+    wrapper: { tag: 'header', className: 'site-header' },
+    propsFromData: (data) => ({
+      config: (data as QueryResult<ConfigQuery>).data?.config as
+        CmsConfig | undefined,
+    }),
+  },
+  'global-footer': {
+    fetch: () => getConfig(),
+    component: SiteFooter,
+    wrapper: { tag: 'div' },
+    propsFromData: (data) => ({
+      config: (data as QueryResult<ConfigQuery>).data?.config as
+        CmsConfig | undefined,
+    }),
+  },
+};
 ```
 
 **`src/components/PrimaryNavigation.astro`**
