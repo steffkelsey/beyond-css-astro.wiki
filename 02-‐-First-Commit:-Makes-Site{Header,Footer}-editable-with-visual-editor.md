@@ -15,7 +15,7 @@ In order for the Tina Admin panels to know that a page has items that can be cli
 First, we need to create a Tina Collection to define the fields that will populate our Admin panels and be the data model that flows to our UI when static assets are generated. 
 
 **`tina/collections/global-config.ts`**
-```typescrit
+```typescript
 import type { Collection } from 'tinacms';
 import type { CmsConfigSocialLink } from '../../src/lib/tina/data';
 
@@ -136,6 +136,77 @@ export const GlobalConfigCollection: Collection = {
     },
   ],
 };
+```
+You may have noticed that we need to define a new Type, `CmsConfigSocialLink` in the tina data file. My tina data file already differed from where Kevin left off because I made some tweaks to filter in the GraphQL queries and take some query params, so I will include the entire file below:  
+
+**`src/lib/tina/data.ts`**
+```typescript
+// @ts-nocheck (generated types/client appear after your first tinacms dev run)
+import type { TinaRichTextContent } from '@tinacms/astro';
+import { requestWithMetadata } from '@tinacms/astro/data';
+import client from '../../../tina/__generated__/client';
+
+export const getConfig = () =>
+  requestWithMetadata(client.queries.config({ relativePath: 'config.json' }));
+
+export const getArticle = (slug: string) =>
+  requestWithMetadata(client.queries.article({ relativePath: `${slug}.md` }), {
+    priority: 'primary',
+  });
+
+export const getAuthor = (slug: string) =>
+  requestWithMetadata(client.queries.author({ relativePath: `${slug}.json` }), {
+    priority: 'primary',
+  });
+
+// pageSize = 9999 is a hack to make all the articles come in descending order by date.
+// Ignore pagination until later
+export async function listArticles(pageSize: number = 9999) {
+  const result = await client.queries.articleConnection({
+    sort: 'date',
+    last: pageSize,
+  });
+  return (result.data.articleConnection.edges ?? []).flatMap((edge) =>
+    edge?.node ? [edge.node] : [],
+  );
+}
+
+// default pageSize to 3 since we only use this on small Article Preview
+// components
+export async function listFeaturedArticles(pageSize: number = 3) {
+  const result = await client.queries.articleConnection({
+    filter: { featured: { eq: true } },
+    sort: 'date',
+    last: pageSize,
+  });
+  return (result.data.articleConnection.edges ?? []).flatMap((edge) =>
+    edge?.node ? [edge.node] : [],
+  );
+}
+
+export async function listAuthors() {
+  const result = await client.queries.authorConnection({
+    sort: 'name',
+  });
+  return (result.data.authorConnection.edges ?? []).flatMap((edge) =>
+    edge?.node ? [edge.node] : [],
+  );
+}
+
+export type CmsConfig = Awaited<ReturnType<typeof getConfig>>['data']['config'];
+export type CmsArticle = Awaited<
+  ReturnType<typeof getArticle>
+>['data']['article'];
+export type CmsAuthor = Awaited<ReturnType<typeof getAuthor>>['data']['author'];
+
+export type CmsConfigNav = NonNullable<NonNullable<CmsConfig['nav']>[number]>;
+export type CmsConfigSocialLink = NonNullable<
+  NonNullable<CmsConfig['socialLinks']>[number]
+>;
+export type CmsConfigSeo = NonNullable<CmsConfig['seo']>;
+
+/** Tina rich-text bodies are typed as `any` in the generated client; this is what `<TinaMarkdown>` expects. */
+export type RichText = TinaRichTextContent;
 ```
 
 **`src/components/PrimaryNavigation.astro`**
