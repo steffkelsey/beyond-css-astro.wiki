@@ -137,7 +137,28 @@ export const GlobalConfigCollection: Collection = {
   ],
 };
 ```
-You may have noticed that we need to define a new Type, `CmsConfigSocialLink` in the tina data file. The most important changes are to create the query that Astro pages will use to get the global config and export the `CmsConfigSocialLink` and other types.
+And we can now add the collection to our tina config.  
+
+**`tina/config.ts`**
+```typescript
+import { defineConfig } from 'tinacms';
+import { ArticlesCollection } from './collections/articles';
+import { GlobalConfigCollection } from './collections/global-config';
+import { AuthorsCollection } from './collections/authors';
+
+...
+
+  schema: {
+    collections: [
+      ArticlesCollection,
+      AuthorsCollection,
+      GlobalConfigCollection,
+    ],
+  },
+});
+```
+
+You may have noticed in the collection field definitions that we need to define a new Type, `CmsConfigSocialLink`, in the tina data file. The most important changes are to create the query that Astro pages will use to get the global config and export the `CmsConfigSocialLink` and other types.
 
 **`src/lib/tina/data.ts`**
 ```typescript
