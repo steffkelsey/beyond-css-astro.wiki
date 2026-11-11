@@ -336,6 +336,44 @@ export const islands: IslandRegistry = {
   },
 };
 ```
+Now that we have registered the TinaIslands for the header and footer, we need to use them in a layout! We're using SiteHeader and SiteFooter components as the wrappers, so we need to find the astro code that creates instances of those components and make some changes. BaseLayout is the one! Note where the TinaIsland instances are placed below:
+
+**`src/layouts/BaseLayout.astro`**
+```astro
+---
+import BaseHead from '../components/BaseHead.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import { getConfig } from '../lib/tina/data';
+import { islands } from '../lib/tina/islands';
+
+const { title, description, author, ogimage, withGradient } = Astro.props;
+const config = (await getConfig()).data?.config ?? null;
+---
+
+<style lang="scss">
+...
+...
+<html lang="en">
+  <BaseHead {title} {description} {author} {ogimage} />
+  <body class={withGradient && 'with-gradient'}>
+    <TinaIsland name="global" wrapper={islands.global.wrapper}>
+      <SiteHeader config={config} />
+    </TinaIsland>
+    <main id="main">
+      <slot />
+    </main>
+    <TinaIsland name="global-footer" wrapper={islands['global-footer'].wrapper}>
+      <SiteFooter config={config} />
+    </TinaIsland>
+  </body>
+</html>
+```
+Note that the wrappers for each match up with what was registered in the islands.ts file.
+
+Before we get to the changes to the SiteHeader and SiteFooter, we need to make a change to the PrimaryNavigation component so it can 
+take the navigation items in a slot rather than having them harcoded into as `<li>` items. 
 
 **`src/components/PrimaryNavigation.astro`**
 ```astro
@@ -353,3 +391,191 @@ const { label, id, class: className, ...rest } = Astro.props;
 ...
 </style>
 ```
+
+Now that we have injected some one prop for `config` into both the SiteHeader and SiteFooter in the BaseLayout and prepped the PrimaryNav to render the nav items in a slot, we must edit those header/footer components to use the data from those props. Starting with the SiteHeader:
+
+**`src/components/SiteHeader.astro`**
+```astro
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import Button from './Button.astro';
+import LogoLink from './LogoLink.astro';
+import PrimaryNavigation from './PrimaryNavigation.astro';
+import SocialLinks from './SocialLinks.astro';
+
+import type { CmsConfig } from '../lib/tina/data';
+
+interface Props {
+  config?: CmsConfig | null;
+  skipTo?: string | null;
+}
+
+const { config, skipTo = '#main' } = Astro.props;
+const nav = (config?.nav ?? []).filter((item) => item !== null);
+const socialLinks = (config?.socialLinks ?? []).filter((item) => item !== null);
+---
+
+<a href={skipTo} class="skip-navigation">Skip to content</a>
+
+<div class="container" transition:persist>
+  <div class="site-header__inner">
+    <LogoLink class="logo-link" />
+    <button aria-controls="main-menu" aria-expanded="false">
+      <span class="visually-hidden">Menu</span>
+      <img class="menu-icon" src="/images/menu.svg" alt="" />
+      <img class="close-menu-icon" src="/images/close-menu.svg" alt="" />
+    </button>
+    <div class="nav-grid flex-group align-center">
+      <PrimaryNavigation id="main-menu" label="primary navigation">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.link} data-tina-field={tinaField(item, 'title')}>
+                {item.title}
+              </a>
+            </li>
+          ))
+        }
+      </PrimaryNavigation>
+      <SocialLinks class="socials" links={socialLinks} />
+      <Button class="subscribe" theme="primary">Subscribe to Newsletter</Button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const navToggle = document.querySelector('[aria-controls="main-menu"]');
+  navToggle?.addEventListener('click', () => {
+    const isOpen = navToggle.getAttribute('aria-expanded');
+
+    if (isOpen === 'true') {
+      navToggle.setAttribute('aria-expanded', 'false');
+    } else {
+      navToggle.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+
+</script>
+
+<style lang="scss">
+
+...
+...
+
+  const { skipTo = '#main' } = Astro.props;
+    --padding: clamp(3rem, 0.3529rem + 11.7647vw, 6rem);
+  }
+
+  :global(.site-header) {
+    color: $site-header-color;
+    background-color: $site-header-background-color;
+    padding: $site-header-padding;
+
+    .site-header__inner {
+      position: relative;
+      display: flex;
+      gap: $size-4;
+
+...
+...
+
+      const { skipTo = '#main' } = Astro.props;
+        --padding: var(--sticky-nav-container-padding, #{$container-padding});
+      }
+
+      .site-header__inner {
+        padding: var(--sticky-nav-padding);
+      }
+
+      .site-header__inner::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+
+...
+```
+We capture the CmsConfig in the props using an interface to force the type. And then we pulled out the `nav` and the `socialLinks` to be used in the html. And the CSS got tricky after that! Using SiteHeader as a wrapper for a TinaIsland completely broke the CSS. The best fix I could find was to make the `.site-header` a global class which then broke the `&` where it no longer calls out the parent in the nesting. Explicitly spelling out `.site-header__inner` rather than `&__header` fixes the issue.
+
+The SocialLinks component also required an update because the links are now set as a prop rather than hardcoded.
+
+**`src/components/SocialLinks.astro`**
+```astro
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { CmsConfigSocialLink } from '../lib/tina/data';
+
+interface Props {
+  links?: CmsConfigSocialLink[] | null;
+  class?: String | null;
+}
+
+const { links, class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['flex-group', className]} {...rest}>
+  {
+    links?.map((item) => (
+      <li>
+        <a aria-label={item.title} href={item.link} target="_blank">
+          <img
+            src={item.icon}
+            alt=""
+            data-tina-field={tinaField(item, 'icon')}
+          />
+        </a>
+      </li>
+    ))
+  }
+
+
+</ul>
+
+<style lang="scss">
+...
+```
+
+The SiteFooter changes are similar to the header:
+**`src/components/SiteFooter.astro`**
+```astro
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import LogoLink from './LogoLink.astro';
+import PrimaryNavigation from './PrimaryNavigation.astro';
+import SocialLinks from './SocialLinks.astro';
+
+import type { CmsConfig, CmsConfigSocialLink } from '../lib/tina/data';
+interface Props {
+  config?: CmsConfig | null;
+}
+
+const { config } = Astro.props;
+const nav = (config?.nav ?? []).filter(
+  (item) => item !== null && item?.link !== '/',
+);
+const socialLinks = (config?.socialLinks ?? []).filter(
+  (item): item is CmsConfigSocialLink => item !== null,
+);
+---
+
+<footer class="site-footer">
+  <div class="container flow">
+    <div class="site-footer__inner">
+      <LogoLink />
+      <PrimaryNavigation label="footer navigation" class="ml-auto-bp-small">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item?.link} data-tina-field={tinaField(item, 'title')}>
+                {item?.title}
+              </a>
+            </li>
+          ))
+        }
+      </PrimaryNavigation>
+      <SocialLinks links={socialLinks} />
+    </div>
+    <p class="text-center">© 2018 TravelFoodFun</p>
+  </div>
+```
+
