@@ -497,7 +497,7 @@ const socialLinks = (config?.socialLinks ?? []).filter((item) => item !== null);
 ```
 We capture the CmsConfig in the props using an interface to force the type. And then we pulled out the `nav` and the `socialLinks` to be used in the html. And the CSS got tricky after that! Using SiteHeader as a wrapper for a TinaIsland completely broke the CSS. The best fix I could find was to make the `.site-header` a global class which then broke the `&` where it no longer calls out the parent in the nesting. Explicitly spelling out `.site-header__inner` rather than `&__header` fixes the issue.
 
-The SocialLinks component also required an update because the links are now set as a prop rather than hardcoded.
+The SocialLinks component also required an update because the links are now set as a prop rather than hardcoded.  
 
 **`src/components/SocialLinks.astro`**
 ```astro
@@ -535,7 +535,8 @@ const { links, class: className, ...rest } = Astro.props;
 ...
 ```
 
-The SiteFooter changes are similar to the header:
+The SiteFooter changes are similar to the header:  
+
 **`src/components/SiteFooter.astro`**
 ```astro
 ---
