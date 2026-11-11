@@ -52,5 +52,13 @@ Now that we made that change, we like to think that the About the Author section
 
 
 ## Back to TinaIsland
-Recalling the major surgery we had to do before we could hook up the SiteHeader and SiteFooter components into visual editing, we will need to do the same here. This one is a little trickier because we are not just adding TinaIslands to the BaseLayout to wrap around existing components, we need to create a component that will be the wrapper for the ArticleBody and register that with Tina as an island and then create a new layout to slot in the island. It will be made clear in the code.
+Recalling the major surgery we had to do before we could hook up the SiteHeader and SiteFooter components into visual editing, we will need to do the same here. This one is a little trickier because we are not just adding TinaIslands to the BaseLayout to wrap around existing components, we need to create a component that will be the wrapper for the ArticleBody and register that with Tina as an island and then create a new layout to slot in the island. It will be made clear in the code.  
+
+Knowing that we will need a new TinaIsland means that we will have to address the layout. No better place than the page in src/pages for the slug for each article.  
+
+**`src/pages/articles/[...slug].astro`**
+```astro
+
+```
+
 
