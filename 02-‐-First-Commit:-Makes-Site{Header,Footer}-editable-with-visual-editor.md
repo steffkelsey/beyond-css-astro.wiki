@@ -577,5 +577,6 @@ const socialLinks = (config?.socialLinks ?? []).filter(
     </div>
     <p class="text-center">© 2018 TravelFoodFun</p>
   </div>
+...
 ```
 
