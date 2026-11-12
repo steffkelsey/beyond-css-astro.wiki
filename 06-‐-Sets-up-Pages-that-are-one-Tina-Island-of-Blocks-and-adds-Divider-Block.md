@@ -55,7 +55,7 @@ export const PageCollection: Collection = {
 };
 ```
 
-There is a reference to a divider template. It is a schema for a Block that we will create that will contain our existing Divider component (with some edits).
+The first field is a title for html meta (we also want displayed in the browser chrome) and the second field is the list of Block objects. In that list, there is a reference to a dividerBlockSchema of type divider template. It is a schema for a Block that we will create that will contain our existing Divider component (with some edits). The code for the schema is added next.  
 
 **`src/components/blocks/divider.template.ts`**
 ```ts
@@ -79,3 +79,96 @@ export const dividerBlockSchema: Template = {
 };
 ```
 
+Recalling to when we setup Collections in past commits, we need to add some helper methods to the `data.ts` file in the `lib/tina` folder to make life easier.  
+
+**`src/lib/tina/data.ts`**  
+```ts
+...
+
+export const getPage = (slug: string) =>
+  requestWithMetadata(client.queries.page({ relativePath: `${slug}.mdx` }), {
+    priority: 'primary',
+  });
+
+...
+...
+
+export async function listPages() {
+  const result = await client.queries.pageConnection();
+  return (result.data.pageConnection.edges ?? []).flatMap((edge) =>
+    edge?.node ? [edge.node] : [],
+  );
+}
+
+...
+...
+export type CmsPage = Awaited<ReturnType<typeof getPage>>['data']['page'];
+
+export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
+export type PageBlockTypename = PageBlock['__typename'];
+
+export type DividerBlock = Extract<
+  PageBlock,
+  { __typename: 'PageBlocksDivider' }
+>;
+...
+```
+
+The first two new functions, `getPage()` and `listPages()` are pretty self explanatory. They handle the collection queries for a single item and multiple items respectively. The `CmsPage` type is a new type that has the fields from the Page collection we recently defined. The PageBlock type comes from the `blocks` field in the Page Collection. And the `PageBlockTypename` is pulling from the names of each item in the `blocks` list. And last the `DividerBlock` will have the fields defined in the `divider.template.ts` schema and is pulled out of the `PageBlock` by `__typename`. Get used to extracting types pulled from the PageBlock list that where the schema is defined and saved in the `src/components/blocks` folder because we are going to repeat this process over and over in the remaining commits to build out what is needed to present and edit data on each page.  
+
+Now that we defined our collection, we need a layout and a TinaIsland to display and edit the new type of managed content. First, we will create a new layout. The layout is going to work for every page that we are going to add in the `src/content/pages` folder going forward.  
+
+**`src/pages/[...slug].astro`**
+```astro
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TinaIsland from '@tinacms/astro/TinaIsland.astro';
+import PageBody from '../components/islands/PageBody.astro';
+import { getConfig, getPage, listPages } from '../lib/tina/data';
+import { islands } from '../lib/tina/islands';
+
+export async function getStaticPaths() {
+  const pages = await listPages();
+  return pages
+    .map((node) => node._sys.filename)
+    .filter((slug) => slug !== 'home')
+    .map((slug) => ({ params: { slug } }));
+}
+
+const slug = (Astro.params.slug ?? '').toString();
+const page = await getPage(slug);
+const data = page.data?.page;
+if (!data) return new Response('Not Found', { status: 404 });
+const config = (await getConfig()).data?.config ?? null;
+---
+
+<BaseLayout title={data.seoTitle || config?.seo?.title || 'Untitled'}>
+  <TinaIsland
+    name="page"
+    wrapper={islands.page.wrapper}
+    params={{ slug }}
+    primary
+  >
+    <PageBody data={data} />
+  </TinaIsland>
+</BaseLayout>
+```
+
+The layout is similar to the one we just made for each rendering each article. We use `getStaticPaths` to load all the pages from the `src/content/pages` folder using our new helper function, `listPages`, and return the batch to be generated as HTML pages. The rest of the frontmatter is for getting the CmsPage to be injected as a prop into each page.  We have a new TinaIsland declared in the HTML and a new component, `PageBody`, that we must define. We will start with the PageBody below.  
+
+**`src/components/islands/PageBody.astro`**
+```astro
+---
+import Blocks from '../blocks/Blocks.astro';
+import type { CmsPage } from '../../lib/tina/data';
+
+interface Props {
+  data?: CmsPage | null;
+}
+
+const { data } = Astro.props;
+const blocks = (data?.blocks ?? []).filter((b) => b !== null);
+---
+
+{data && <Blocks data={blocks} />}
+```
