@@ -114,7 +114,9 @@ export type DividerBlock = Extract<
 ...
 ```
 
-The first two new functions, `getPage()` and `listPages()` are pretty self explanatory. They handle the collection queries for a single item and multiple items respectively. The `CmsPage` type is a new type that has the fields from the Page collection we recently defined. The PageBlock type comes from the `blocks` field in the Page Collection. And the `PageBlockTypename` is pulling from the names of each item in the `blocks` list. And last the `DividerBlock` will have the fields defined in the `divider.template.ts` schema and is pulled out of the `PageBlock` by `__typename`. Get used to extracting types pulled from the PageBlock list that where the schema is defined and saved in the `src/components/blocks` folder because we are going to repeat this process over and over in the remaining commits to build out what is needed to present and edit data on each page.  
+The first two new functions, `getPage()` and `listPages()` are pretty self explanatory. They handle the collection queries for a single item and multiple items respectively. The `CmsPage` type is a new type that has the fields from the Page collection we recently defined. The PageBlock type comes from the `blocks` field in the Page Collection. And the `PageBlockTypename` is pulling from the names of each item in the `blocks` list. And last the `DividerBlock` will have the fields defined in the `divider.template.ts` schema and is pulled out of the `PageBlock` by `__typename`. Get used to extracting types pulled from the PageBlock list that where the schema is defined and saved in the `src/components/blocks` folder because we are going to repeat this process over and over in the remaining commits to build out what is needed to present and edit data on each page.
+
+## Creating the new layout and island
 
 Now that we defined our collection, we need a layout and a TinaIsland to display and edit the new type of managed content. First, we will create a new layout. The layout is going to work for every page that we are going to add in the `src/content/pages` folder going forward.  
 
@@ -171,4 +173,86 @@ const blocks = (data?.blocks ?? []).filter((b) => b !== null);
 ---
 
 {data && <Blocks data={blocks} />}
+```
+
+Before we register the wrapper with the other TinaIslands, let's first create the Blocks component which handles displaying the list of blocks that will make up each page managed by the CMS. Remember when we defined the Page Collection, the only field that generates visible components is the list of blocks. 
+
+**`src/components/blocks/Blocks.astro`**
+```astro
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import Divider from './Divider.astro';
+import type { PageBlock } from '../../lib/tina/data';
+
+interface Props {
+  data?: Array<PageBlock> | null;
+}
+
+const { data } = Astro.props;
+---
+
+{
+  data?.map((block) => {
+    const rendered = (() => {
+      switch (block.__typename) {
+        case 'PageBlocksDivider':
+          return <Divider data={block} />;
+      }
+    })();
+    return (
+      <>
+        <div data-tina-field={tinaField(block)}>{rendered}</div>
+      </>
+    );
+  })
+}
+```
+This component uses a little more TypeScript and Astro magic to work. We are using a map to render each block inside a TinaField. At the moment, the only possible block type that can be rendered is a Divider. 
+
+Back to the TinaIsland to deal with the wrapper.  
+
+**`src/lib/tina/islands.ts`**
+```ts
+// @ts-nocheck (generated types/client appear after your first tinacms dev run)
+import type { IslandRegistry } from '@tinacms/astro/experimental';
+import type { QueryResult } from '@tinacms/astro/data';
+
+import type {
+  ArticleQuery,
+  ConfigQuery,
+  PageQuery,
+} from '../../tina/__generated__/types';
+import type { CmsArticle, CmsConfig, CmsPage } from './data';
+import PageBody from '../../components/islands/PageBody.astro';
+...
+import { getArticle, getConfig, getPage } from './data';
+
+export const islands: IslandRegistry = {
+  page: {
+    fetch: (_request, params) => getPage(params.get('slug') ?? 'home'),
+    component: PageBody,
+    wrapper: { tag: 'main' },
+    propsFromData: (data) => ({
+      data: (data as QueryResult<PageQuery>).data?.page as CmsPage | undefined,
+    }),
+  },
+...
+```
+Remember the point of this registry is for the visual editor to work in the Tina Admin, so we are telling the admin how to get the data for this TinaIsland when appears and how to set the data as a prop with the CmsPage type. The one small bit that ends up causing us some toil is that I used the `main` tag as the wrapper tag. In order to stay backward compatible with all the other layouts and still use the BaseLayout, we have to make some tweaks to every other legacy page. The changes are below, starting with BaseLayout.  
+
+**`src/layouts/BaseLayout.astro`**
+```diff
+...
+    <TinaIsland name="global" wrapper={islands.global.wrapper}>
+      <SiteHeader config={config} />
+    </TinaIsland>
+-    <main id="main">
++      <slot />
+-    </main>
+ 
+
+    <TinaIsland name="global-footer" wrapper={islands['global-footer'].wrapper}>
+      <SiteFooter config={config} />
+    </TinaIsland>
+...
 ```
