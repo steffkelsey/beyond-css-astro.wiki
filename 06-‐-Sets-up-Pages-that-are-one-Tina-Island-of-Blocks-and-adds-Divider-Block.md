@@ -308,3 +308,35 @@ blocks:
 ```
 
 From local dev, we can navigate to http://localhost:4321/showcase and see our new tinaCMS managed page, one divider! With padding. The padding on this divider adding/removing divider blocks can all be done from the visual editor here, http://localhost:4321/admin/index.html#/~/showcase, with live reload.
+
+Last, we need to fix our legacy pages since we pulled out the main div to be in our tinaIsland wrapper.  
+
+**`src/pages/404.astro`**
+```diff
+...
+---
+<BaseLayout>
++ <main id="main">
+    <div class="container">
+      <h1 class="heading-2 margin-block-12">
+        <span class="fs-900">Oh no!</span><br />The page you're looking for
+        doesn't exist!
+      </h1>
+    </div>
++ </main>
+</BaseLayout>
+```
+
+**`src/pages/about.astro`**
+```diff
+...
+---
+
+<BaseLayout title="About">
++ <main id="main">
+    <section class="hero | section container flow" data-type="narrow">
+...
++ </main>
+</BaseLayout>
+...
+```
