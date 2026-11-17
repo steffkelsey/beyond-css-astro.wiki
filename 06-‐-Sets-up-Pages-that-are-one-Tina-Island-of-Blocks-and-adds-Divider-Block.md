@@ -16,6 +16,27 @@ There are quite a few moving parts here. When that happens I look for an entry i
 
 The Page Collection will have all the editable pages in our site and is where we will slowly port all of our current pages into. A Page is a defined as a list of blocks, or page sections, of which we currently have zero. And we also don't have any pages yet in the `src/content/pages` folder. This Page Collection is the chicken. The eggs will follow.
 
+We need to include our new collection in the tina config.  
+
+**`tina/config.ts`**
+```diff
+import { ArticlesCollection } from './collections/articles';
+import { GlobalConfigCollection } from './collections/global-config';
+import { AuthorsCollection } from './collections/authors';
++import { PageCollection } from './collections/page';
+...
+...
+  schema: {
+    collections: [
+      ArticlesCollection,
+      AuthorsCollection,
+      GlobalConfigCollection,
++     PageCollection,
+    ],
+  },
+});
+```
+
 **`tina/collections/page.ts`**
 ```ts
 import type { Collection } from 'tinacms';
@@ -207,7 +228,24 @@ const { data } = Astro.props;
   })
 }
 ```
-This component uses a little more TypeScript and Astro magic to work. We are using a map to render each block inside a TinaField. At the moment, the only possible block type that can be rendered is a Divider. 
+This component uses a little more TypeScript and Astro magic to work. We are using a map to render each block inside a TinaField. At the moment, the only possible block type that can be rendered is a Divider. To make a Divider Block, it is simply a small wrapper around the Divider component.
+
+**`src/components/blocks/Divider.astro`**
+```astro
+---
+import Divider from '../Divider.astro';
+import type { DividerBlock } from '../../lib/tina/data';
+
+interface Props {
+  data: DividerBlock;
+}
+const { data } = Astro.props;
+---
+
+<div class:list={['container', data.withPadding && 'section']}>
+  <Divider />
+</div>
+```
 
 Back to the TinaIsland to deal with the wrapper.  
 
@@ -256,3 +294,17 @@ Remember the point of this registry is for the visual editor to work in the Tina
     </TinaIsland>
 ...
 ```
+
+Last, we need a new page in the `src/content/pages` folder to see everything come together from the CMS into a page rendered of a list of Blocks. The only Block we have is the divider, so we're going to add a temporary page, `showcase`, below.  
+
+**`src/content/pages/showcase.mdx`**
+```mdx
+---
+seoTitle: Showcase
+blocks:
+  - withPadding: true
+    _template: divider
+---
+```
+
+From local dev, we can navigate to http://localhost:4321/showcase and see our new tinaCMS managed page, one divider! With padding. The padding on this divider adding/removing divider blocks can all be done from the visual editor here, http://localhost:4321/admin/index.html#/~/showcase, with live reload.
