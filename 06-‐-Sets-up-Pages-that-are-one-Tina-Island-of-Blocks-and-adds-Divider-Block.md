@@ -340,3 +340,64 @@ Last, we need to fix our legacy pages since we pulled out the main div to be in 
 </BaseLayout>
 ...
 ```
+
+**`src/pages/articles/index.astro`**
+```diff
+...
+---
+
+<BaseLayout title="Food Fun Travel | Articles" withGradient>
++ <main id="main">
+    <div class="container">
+    
+    ...
+    
++ </main>
+</BaseLayout>
+...
+```
+
+**`src/pages/contact.astro`**
+```diff
+...
+---
+
+<BaseLayout title="Contact">
++ <main id="main">
+    <section class="hero | section flow container" data-type="narrow">
+    ...
++ </main>
+</BaseLayout>
+...
+```
+
+**`src/pages/index.astro`**
+```diff
+...
+---
+
+<BaseLayout withGradient title="Travel Food Fun">
++ <main id="main">
+    <div class="container">
+    ...
+    </div>
++ </main>
+</BaseLayout>
+...
+```
+
+**`src/pages/tags/[...slug].astro`**
+```diff
+...
+---
+
+<BaseLayout>
++ <main id="main">
+    <div class="container flow">
+    ...
+    </div>
++ </main>
+</BaseLayout>
+...
+```
+
