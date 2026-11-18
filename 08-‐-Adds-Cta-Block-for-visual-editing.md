@@ -2,7 +2,7 @@ The goal of the next few commits is to build up enough block to then replace the
 
 ## What does this commit do?
 
-This commit creates a Block for the CTA, pretty much a light wrapper around the existing CallToAction astro component. And we will add that block to the showcase.mdx file so we can see it in action both rendered live and in the visual editor.
+This commit creates a Block for the CTA, pretty much a light wrapper around the existing CallToAction astro component. And we will add that block to the `showcase.mdx` file so we can see it in action both rendered live and in the visual editor.
 
 ## Create the CTA Block
 
@@ -75,3 +75,51 @@ export const ctaBlockSchema: Template = {
   },
 };
 ```
+
+## Register the CTA Block with the Blocks component and lib/data.ts
+
+**`src/lib/tina/data.ts`**
+```diff
+...
+export const getAuthor = (slug: string) =>
+- requestWithMetadata(client.queries.author({ relativePath: `${slug}.json` }), {
+-   priority: 'primary',
+- });
++ requestWithMetadata(client.queries.author({ relativePath: `${slug}.json` }));
+
+export const getPage = (slug: string) =>
+  requestWithMetadata(client.queries.page({ relativePath: `${slug}.mdx` }), {
+...
+export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
+export type PageBlockTypename = PageBlock['__typename'];
+
++export type CtaBlock = Extract<PageBlock, { __typename: 'PageBlocksCta' }>;
+export type DividerBlock = Extract<
+  PageBlock,
+  { __typename: 'PageBlocksDivider' }
+...
+```
+
+**`src/components/blocks/Blocks.astro`**
+```diff
+...
+import { tinaField } from '@tinacms/astro/tina-field';
+import Divider from './Divider.astro';
+import type { PageBlock } from '../../lib/tina/data';
++import Cta from './Cta.astro';
+
+interface Props {
+  data?: Array<PageBlock> | null;
+...
+  data?.map((block) => {
+    const rendered = (() => {
+      switch (block.__typename) {
+        case 'PageBlocksCta':
+          return <Cta data={block} />;
++       case 'PageBlocksDivider':
++         return <Divider data={block} />;
+      }
+...
+
+```
+
