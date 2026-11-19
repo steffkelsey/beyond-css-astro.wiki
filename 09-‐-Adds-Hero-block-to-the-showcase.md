@@ -210,3 +210,25 @@ We need to get that `withGradient` prop from the parent to the Blocks component,
 + )
 +}
 ```
+
+## Add to showcase and create a showcase with no gradient page to test the subtitle accent color
+We have a showcase with gradient. Let's add our new Hero block to that to see it render and be editable in the visual editor.  
+
+**`src/content/pages/showcase.mdx`**
+```diff
+---
+seoTitle: Showcase
+withGradient: true
+blocks:
++ - title: |-
++     Travel
++     Food Fun
++   extraLargeTitle: true
++   subtitle: "Discover the perfect blend of adventure and flavor at Travel Fun Food! Dive into captivating travel stories and indulge your +taste buds with delectable culinary experiences. Join us on a journey of exploration and gastronomy, where every adventure is seasoned with +excitement. Ready to embark on a world of travel, fun, and food? \U0001F30D"
++   withPadding: true
++   width: regular
++   _template: hero
+  - title: Want to get the latest insights on Travel Fun Food?
+    subtitle: "We promise, we won't spam you"
+...
+```
