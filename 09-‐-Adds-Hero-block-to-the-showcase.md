@@ -232,3 +232,27 @@ blocks:
     subtitle: "We promise, we won't spam you"
 ...
 ```
+We need to test if the font color changes to an accent color when a gradient is present. Might as well add another showcase page that has a gradient in the background into our CMS.  
+**`src/content/pages/showcase-no-gradient.mdx`**
+```mdx
+---
+seoTitle: Showcase (no gradient)
+withGradient: false
+blocks:
+  - title: Send a message
+    extraLargeTitle: false
+    subtitle: Feel free to use the form below to drop us a message. We'll do our best to respond to your inquiry as soon as possible.
+    withPadding: true
+    width: regular
+    _template: hero
+  - withPadding: true
+    _template: divider
+  - title: Don't be so narrow-minded
+    subtitle: Get it? Because this container is narrow... Nevermind
+    withImage: false
+    withPadding: true
+    width: narrow
+    _template: cta
+---
+```
+I added a divider and CTA block here as well. Let's really party.
