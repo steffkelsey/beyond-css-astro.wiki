@@ -213,3 +213,33 @@ import Button from './Button.astro';
 - }
 </style>
 ```
+
+We have a little bit of cleanup in the legacy pages that use this component and then we have it done.  
+
+**`src/pages/about.astro`**
+```diff
+...
+        touch of spontaneity to our journeys. Let's make Travel Fun Food not
+        just a blog but a shared experience of discovery.
+      </p>
++   </section>
+
++   <section class="container" data-type="narrow">
+      <CallToAction />
+    </section>
+...
+```
+
+**`src/pages/contact.astro`**
+```diff
+...
+       Whether it's through email, social media, or in person, let's make the
+        journey of exploration and discovery even more enjoyable.
+      </p>
++   </section>
++
++   <section class="container" data-type="narrow">
+      <CallToAction />
+    </section>
+...
+```
