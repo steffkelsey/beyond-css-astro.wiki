@@ -16,3 +16,147 @@ export type CmsConfigNav = NonNullable<NonNullable<CmsConfig['nav']>[number]>;
 export type CmsConfigSocialLink = NonNullable<
 ...
 ```
+
+Next, we create the Hero Block component. I added a withAccent prop that controls the color of the subtitle and that is independent of the data of type HeroBlock. It needed to be teased out since we want withAccent to depend on if a Page has the withGradient prop set on it. We will need to alter some of the parent components later to pass that data through to here.
+
+**`src/components/blocks/Hero.astro`**
+```astro
+---
+import type { HeroBlock } from '../../lib/tina/data';
+import { tinaField } from '@tinacms/astro/tina-field';
+
+interface Props {
+  data: HeroBlock;
+  withAccent?: boolean | false;
+}
+const { data, withAccent = false } = Astro.props;
+const type = data.width;
+const hasType = type !== 'regular';
+const showSubtitle = data.subtitle ?? '' === '';
+---
+
+<section
+  class:list={['hero | container flow', data.withPadding && 'section']}
+  data-type={hasType && type}
+>
+  <h1
+    class={(data.extraLargeTitle && 'heading-1') || 'heading-2'}
+    data-tina-field={tinaField(data, 'title')}
+    style="white-space: pre-line;"
+  >
+    {data.title}
+  </h1>
+  {
+    showSubtitle && (
+      <p
+        class:list={['sub-heading-1', withAccent && 'clr-primary-400']}
+        data-tina-field={tinaField(data, 'subtitle')}
+        style="white-space: pre-line;"
+      >
+        {data.subtitle}
+      </p>
+    )
+  }
+</section>
+
+<style lang="scss">
+  @use '../../styles/abstracts' as *;
+
+  .hero {
+    // small screens keep top margin above p to 1rem
+    > p {
+      --flow-spacer: 1rem;
+    }
+
+    @include mq(small) {
+      // greater than small screens, only increase top margin on p
+      // if we're using an extra large font on the h1
+      > .heading-1 + p {
+        --flow-spacer: 2em;
+      }
+    }
+  }
+</style>
+```
+
+The schema is defined in the same folder.  
+**`src/components/blocks/hero.template.ts`**
+```ts
+import type { Template } from 'tinacms';
+
+export const heroBlockSchema: Template = {
+  name: 'hero',
+  label: 'Hero',
+  fields: [
+    {
+      type: 'string',
+      label: 'Title',
+      name: 'title',
+      ui: {
+        component: 'textarea',
+      },
+    },
+    {
+      type: 'boolean',
+      name: 'extraLargeTitle',
+      label: 'Toggle extra large title font',
+    },
+    {
+      type: 'string',
+      label: 'Sub Title',
+      name: 'subtitle',
+      ui: {
+        component: 'textarea',
+      },
+    },
+    {
+      type: 'boolean',
+      name: 'withPadding',
+      label: 'Use section padding on top and bottom',
+    },
+    {
+      type: 'string',
+      name: 'width',
+      label: 'Component width',
+      description: 'Sets component width from full-bleed on down to narrow',
+      options: [
+        { label: 'Narrow', value: 'narrow' },
+        { label: 'Regular', value: 'regular' },
+        { label: 'Full-Bleed', value: 'full-bleed' },
+      ],
+    },
+  ],
+  ui: {
+    defaultItem: {
+      title: 'Title',
+      extraLargeTitle: true,
+      subtitle: 'Subtitle lorem ipsum',
+      withPadding: true,
+      width: 'regular',
+    },
+  },
+};
+```
+
+And we can add this to the Page collection.  
+
+**`tina/collections/page.ts`**
+```diff
+mport type { Collection } from 'tinacms';
+import { ctaBlockSchema } from '../../src/components/blocks/cta.template';
+import { dividerBlockSchema } from '../../src/components/blocks/divider.template';
++import { heroBlockSchema } from '../../src/components/blocks/hero.template';
+
+export const PageCollection: Collection = {
+  name: 'page',
+...
+      description:
+        'The visible content of the page. When the page starts with a Hero block, its Headline is the main on-page heading — edit that to change what visitors see at the top.',
+      ui: { visualSelector: true },
+-     templates: [ctaBlockSchema, dividerBlockSchema],
++     templates: [ctaBlockSchema, dividerBlockSchema, heroBlockSchema],
+    },
+  ],
+  defaultItem: () => {
+...
+```
