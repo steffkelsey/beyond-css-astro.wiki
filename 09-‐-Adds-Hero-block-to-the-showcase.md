@@ -192,3 +192,21 @@ interface Props {
       }
 ...
 ```
+
+We need to get that `withGradient` prop from the parent to the Blocks component, which for us is always the PageBody Idland (at the moment).  
+**`src/components/islands/PageBody.astro`**
+```diff
+...
+---
+
+{data?.withGradient && <Gradient />}
+-{data && <Blocks data={blocks} />}
++{
++ data && (
++   <Blocks
++     data={blocks}
++     withGradient={data.withGradient ? data.withGradient : false}
++   />
++ )
++}
+```
