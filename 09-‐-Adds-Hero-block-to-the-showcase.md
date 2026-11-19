@@ -160,3 +160,35 @@ export const PageCollection: Collection = {
   defaultItem: () => {
 ...
 ```
+
+## Adding to the Blocks component
+The Hero Block needs to be added to the Blocks component in order for it to render when a page in the collection has it in the blocks list. And we needed to add passing in the new `withAccent` prop based on if the page had a gradient background at the top.  
+
+**`src/components/blocks/Blocks.astro`**
+```diff
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { PageBlock } from '../../lib/tina/data';
+import Cta from './Cta.astro';
+import Divider from './Divider.astro';
++import Hero from './Hero.astro';
+
+interface Props {
+  data?: Array<PageBlock> | null;
++  withGradient?: boolean | false;
+}
+
+-const { data } = Astro.props;
++const { data, withGradient = false } = Astro.props;
+---
+
+{
+...
+          return <Cta data={block} />;
+        case 'PageBlocksDivider':
+          return <Divider data={block} />;
++       case 'PageBlocksHero':
++         return <Hero data={block} withAccent={withGradient} />;
+      }
+...
+```
