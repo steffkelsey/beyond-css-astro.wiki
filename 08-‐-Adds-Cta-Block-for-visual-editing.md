@@ -75,30 +75,28 @@ export const ctaBlockSchema: Template = {
   },
 };
 ```
-
-## Register the CTA Block with the Blocks component and lib/data.ts
-
-**`src/lib/tina/data.ts`**
+## Add the CTA block schema to the Page Collection
+**`tina/collections/page.ts`**
 ```diff
-...
-export const getAuthor = (slug: string) =>
-- requestWithMetadata(client.queries.author({ relativePath: `${slug}.json` }), {
--   priority: 'primary',
-- });
-+ requestWithMetadata(client.queries.author({ relativePath: `${slug}.json` }));
+import type { Collection } from 'tinacms';
++import { ctaBlockSchema } from '../../src/components/blocks/cta.template';
+import { dividerBlockSchema } from '../../src/components/blocks/divider.template';
 
-export const getPage = (slug: string) =>
-  requestWithMetadata(client.queries.page({ relativePath: `${slug}.mdx` }), {
-...
-export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
-export type PageBlockTypename = PageBlock['__typename'];
-
-+export type CtaBlock = Extract<PageBlock, { __typename: 'PageBlocksCta' }>;
-export type DividerBlock = Extract<
-  PageBlock,
-  { __typename: 'PageBlocksDivider' }
+export const PageCollection: Collection = {
+..
+      description:
+        'The visible content of the page. When the page starts with a Hero block, its Headline is the main on-page heading — edit that to change what visitors see at the top.',
+      ui: { visualSelector: true },
+-     templates: [dividerBlockSchema],
++     templates: [ctaBlockSchema, dividerBlockSchema],
+    },
+  ],
+  defaultItem: () => {
 ...
 ```
+
+## Register the CTA Block with the Blocks component and lib/data.ts
+We have to add the CTA Block to the Blocks component so it can be rendered when appearing in the data for one of the Pages in the Page Collection.
 
 **`src/components/blocks/Blocks.astro`**
 ```diff
@@ -120,6 +118,20 @@ interface Props {
 +         return <Divider data={block} />;
       }
 ...
+```
 
+And then we need to add the CtaBlock type to the TinaCMS data file with the other helpers. We actually referenced this type in the CtaBlock.astro component at the top. 
+**`src/lib/tina/data.ts`**
+```diff
+...
+...
+export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
+export type PageBlockTypename = PageBlock['__typename'];
+
++export type CtaBlock = Extract<PageBlock, { __typename: 'PageBlocksCta' }>;
+export type DividerBlock = Extract<
+  PageBlock,
+  { __typename: 'PageBlocksDivider' }
+...
 ```
 
