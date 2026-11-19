@@ -126,4 +126,26 @@ import { heroBlockSchema } from '../../src/components/blocks/hero.template';
   defaultItem: () => {
 ...
 ```
+## Add to a showcase page for rendering and editing
 
+**`src/content/pages/showcase-no-gradient.mdx`**
+```diff
+...
+    _template: cta
++  - body: |
++     # Keeping it narrow (Heading 1)
++
++     This is some paragraph text. How about now?
++
++     ## Not as ready to rumble (Heading 2)
++
++     Huh.
++
++     ### Maybe we should drink tea (Heading 3)
++
++     Live change all of the time working!
++   withPadding: true
++   width: narrow
++   _template: content
+---
+```
