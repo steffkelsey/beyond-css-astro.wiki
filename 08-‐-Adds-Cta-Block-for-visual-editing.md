@@ -134,4 +134,82 @@ export type DividerBlock = Extract<
   { __typename: 'PageBlocksDivider' }
 ...
 ```
+## Add it to showcase page
+I added two new blocks that use the _cta template into the showcase page, one wide with gradient background and one narrow with plain background.
 
+**`src/content/pages/showcase.mdx`**
+```diff
+---
+seoTitle: Showcase
+withGradient: true
+blocks:
++ - title: Want to get the latest insights on Travel Fun Food?
++   subtitle: "We promise, we won't spam you"
++   withImage: true
++   withPadding: true
++   width: regular
++   _template: cta
+  - withPadding: true
+    _template: divider
++ - title: Food fun and whatever?
++   subtitle: I gave away all your hats
++   withImage: false
++   withPadding: true
++   width: narrow
++   _template: cta
+---
+```
+
+## Changes to CallToAction component and cleanup
+We need to make a couple of changes to the CallToAction astro component in order to render the new shape of the data and keep it backward compatible with the legacy pages. We replaced the hardcoded values with sane defaults. And added a typed interface for the props.
+
+**`src/components/CallToAction.astro`**
+```diff
+---
+import Button from './Button.astro';
+-const { withImage } = Astro.props;
++import { tinaField } from '@tinacms/astro/tina-field';
++import type { CtaBlock } from '../lib/tina/data';
+
++interface Props {
++  data?: CtaBlock;
++  withImage?: boolean | false;
++}
++const { data, withImage } = Astro.props;
+---
+
+<div class="cta" data-type={withImage && 'image'}>
+- <h2 class="heading-2">Want to get the latest insights on Travel Fun Food?</h2>
+- <p>We promise, we won't spam you</p>
++ <h2 class="heading-2" data-tina-field={tinaField(data, 'title')}>
++   {
++     (data?.title && data?.title) ||
++       'Want to get the latest insights on Travel Fun Food?'
++   }
++ </h2>
++ <p data-tina-field={tinaField(data, 'subtitle')}>
++   {(data?.subtitle && data?.subtitle) || "We promise, we won't spam you"}
++ </p>
+  <form action="POST" class="subscribe-form">
+    <label class="visually-hidden" for="email">Email:</label>
+    <input type="email" name="email" placeholder="Email" />
+...
+    }
+
+    .subscribe-form {
++     display: flex;
++     gap: 1rem;
+      /* @link https://utopia.fyi/clamp/calculator?a=360,768,18—40 */
+      margin-block-start: clamp(1.125rem, -0.0882rem + 5.3922vw, 2.5rem);
+      flex-wrap: wrap;
+...
+      }
+    }
+  }
+-
+- .subscribe-form {
+-   display: flex;
+-   gap: 1rem;
+- }
+</style>
+```
