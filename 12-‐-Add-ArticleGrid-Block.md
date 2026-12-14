@@ -129,6 +129,43 @@ import { ctaBlockSchema } from '../../src/components/blocks/cta.template';
 
 ## Add to Blocks component and add the type into Tina data helper file
 
+**`src/components/blocks/Blocks.astro`**
+```diff
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { PageBlock } from '../../lib/tina/data';
++import ArticleGrid from './ArticleGrid.astro';
+import ArticleStrip from './ArticleStrip.astro';
+import Content from './Content.astro';
+import Cta from './Cta.astro';
+...
+  data?.map((block) => {
+    const rendered = (() => {
+      switch (block.__typename) {
++       case 'PageBlocksArticleGrid':
++         return <ArticleGrid data={block} />;
+        case 'PageBlocksArticleStrip':
+          return <ArticleStrip data={block} />;
+        case 'PageBlocksContent':
+...
+```
+
+**`src/lib/tina/data.ts`**
+```diff
+...
+export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
+export type PageBlockTypename = PageBlock['__typename'];
+
++export type ArticleGridBlock = Extract<
++ PageBlock,
++ { __typename: 'PageBlocksArticleGrid' }
++>;
+export type ArticleStripBlock = Extract<
+  PageBlock,
+  { __typename: 'PageBlocksArticleStrip' }
+...
+```
+
 
 ## Create the ArticleGrid block component
 **`src/components/blocks/ArticleGrid.astro`**
