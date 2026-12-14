@@ -230,3 +230,92 @@ if (data.featured) {
   }
 </style>
 ```
+
+## Add to the showcase without gradient to test featured article toggle
+**`src/content/pages/showcase-no-gradient.mdx`**
+```mdx
+---
+seoTitle: Showcase (no gradient)
+withGradient: false
+blocks:
+  - title: Send a message
+    extraLargeTitle: false
+    subtitle: Feel free to use the form below to drop us a message. We'll do our best to respond to your inquiry as soon as possible.
+    withPadding: true
+    width: regular
+    _template: hero
+  - title: Featured articles
+    featured: true
+    titleAction:
+      title: No one knows where this possibly clicks through to.
+      label: Dangling participle
+      link: /articles
+      showTopBorder: true
+    _template: articleGrid
+  - withPadding: true
+    _template: divider
+  - body: |
+      # Keeping it narrow (Heading 1)
+
+      This is some paragraph text. How about now?
+
+      ## Not as ready to rumble (Heading 2)
+
+      Huh.
+
+      ### Maybe we should drink tea (Heading 3)
+
+      Live change all of the time working!
+    withPadding: true
+    width: narrow
+    _template: content
+  - title: Don't be so narrow-minded
+    subtitle: Get it? Because this container is narrow... Nevermind
+    withImage: false
+    withPadding: true
+    width: narrow
+    _template: cta
+  - withPadding: true
+    _template: divider
+---
+```
+
+## Create a mirror of the Home page in the showcase template
+**`src/content/pages/showcase.mdx`**
+```mdx
+---
+seoTitle: Showcase
+withGradient: true
+blocks:
+  - title: |-
+      Travel
+      Food Fun
+    extraLargeTitle: true
+    subtitle: "Discover the perfect blend of adventure and flavor at Travel Fun Food! Dive into captivating travel stories and indulge your taste buds with delectable culinary experiences. Join us on a journey of exploration and gastronomy, where every adventure is seasoned with excitement. Ready to embark on a world of travel, fun, and food? \U0001F30D"
+    withPadding: true
+    width: regular
+    _template: hero
+  - title: Featured articles
+    featured: true
+    titleAction:
+      title: We have got lot more exciting blogs for you. Feel free to explore them.
+      label: View All Blogs
+      link: /articles
+      showTopBorder: true
+    _template: articleGrid
+  - title: Travel articles
+    featured: false
+    titleAction:
+      title: We have got lot more exciting blogs for you. Feel free to explore them.
+      label: View all blogs
+      link: /articles
+      showTopBorder: true
+    _template: articleStrip
+  - title: Want to get the latest insights on Travel Fun Food?
+    subtitle: "We promise, we won't spam you"
+    withImage: true
+    withPadding: true
+    width: regular
+    _template: cta
+---
+```
