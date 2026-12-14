@@ -78,6 +78,140 @@ import { dividerBlockSchema } from '../../src/components/blocks/divider.template
 ...
 ```
 
+## Create a type and add to Blocks.astro
+
+Next we will create the ArticleStrip type in the Tina data file.
+**`src/lib/tina/data.ts`**
+```diff
+...
+export type PageBlock = NonNullable<NonNullable<CmsPage['blocks']>[number]>;
+export type PageBlockTypename = PageBlock['__typename'];
+
++export type ArticleStripBlock = Extract<
++  PageBlock,
++  { __typename: 'PageBlocksArticleStrip' }
++>;
+export type ContentBlock = Extract<
+  PageBlock,
+  { __typename: 'PageBlocksContent' }
+...
+```
+
+And then we can add parsing and rendering into the Blocks component
+**`src/components/blocks/Blocks.astro`**
+```diff
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import type { PageBlock } from '../../lib/tina/data';
++import ArticleStrip from './ArticleStrip.astro';
+import Content from './Content.astro';
+import Cta from './Cta.astro';
+import Divider from './Divider.astro';
+@@ -18,6 +19,8 @@ const { data, withGradient = false } = Astro.props;
+  data?.map((block) => {
+    const rendered = (() => {
+      switch (block.__typename) {
++       case 'PageBlocksArticleStrip':
++         return <ArticleStrip data={block} />;
+        case 'PageBlocksContent':
+          return <Content data={block} class="flow full-article" />;
+        case 'PageBlocksCta':
+```
+
+## Create the ArticleStrip block component
+For the above Blocks component to render an ArticleStrip block component, we need to create one. Below is a version that contains the `ViewAllBlogs` component which will have to alter to accept this new data structure from the CMS.  
+**`src/components/blocks/ArticleStrip.astro`**
+```astro
+---
+import type { ArticleStripBlock } from '../../lib/tina/data';
+import { tinaField } from '@tinacms/astro/tina-field';
+import OverflowGrid from '../OverflowGrid.astro';
+import ViewAllBlogs from '../ViewAllBlogs.astro';
+import { listArticles, listFeaturedArticles } from '../../lib/tina/data';
+
+interface Props {
+  data: ArticleStripBlock;
+}
+const { data } = Astro.props;
+let articles;
+const numArticles = 3;
+if (data.featured) {
+  articles = await listFeaturedArticles(numArticles);
+} else {
+  articles = await listArticles(numArticles);
+}
+---
+
+<section class="strip | flow container section">
+  <h2 class="heading-2" data-tina-field={tinaField(data, 'title')}>
+    {data.title}
+  </h2>
+  <div class="grid-auto-fit">
+    <OverflowGrid {articles} columnSize="60%" />
+  </div>
+  <ViewAllBlogs data={data.titleAction} />
+</section>
+
+<style lang="scss">
+  @use '../../styles/abstracts' as *;
+
+  .strip {
+    --flow-spacer: #{$featured-content-block-padding};
+  }
+</style>
+```
+
+## Updating the ViewAllBlogs component
+The ViewAllBlogs component
+**`src/components/ViewAllBlogs.astro`**
+```diff
+---
+import { tinaField } from '@tinacms/astro/tina-field';
+import Button from './Button.astro';
+-const { class: className = '', withBorder } = Astro.props;
+
++interface Action {
++ title?: string | null;
++ label?: string | null;
++ showTopBorder: boolean | null;
++ _content_source?: {
++   queryId: string;
++   path: (string | number)[];
++   expandedPath: (string | number)[];
++ };
++}
++interface Props {
++ data?: Action | null;
++ withBorder?: boolean | false;
++ class?: string | null;
++}
+
++const { class: className = '', data, withBorder } = Astro.props;
++const showBorder = withBorder || data?.showTopBorder;
+---
+
+-<div class:list={[withBorder && 'border-top padding-block-start-8', className]}>
+- <p>We have got lot more exciting blogs for you. Feel free to explore them.</p>
+- <Button theme="secondary" href="/articles">View all blogs</Button>
++<div class:list={[showBorder && 'border-top padding-block-start-8', className]}>
++ <p data-tina-field={tinaField(data, 'title')}>
++   {
++     (data?.title && data?.title) ||
++       'We have got lots more exciting blogs for you. Feel free to explore them.'
++    }
++ </p>
++ <Button
++   theme="secondary"
++   href="/articles"
++   data-tina-field={tinaField(data, 'label')}
++ >
++   {(data?.label && data?.label) || 'View all blogs'}
++ </Button>
+</div>
+
+<style lang="scss">
+...
+```
 
 ## Add to the showcase to test
 And finally we can add two instances of ArticleStrip into our showcase - one that shows the most recent featured articles and one for the most recent of all articles.  
