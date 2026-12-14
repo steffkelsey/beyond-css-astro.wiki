@@ -162,7 +162,9 @@ if (data.featured) {
 ```
 
 ## Updating the ViewAllBlogs component
-The ViewAllBlogs component
+The ViewAllBlogs component needed some changes to accept the new data type from the CMS and still be backwards compatible with the 
+legacy pages. I added the `Action` interface which includes an unfamiliar properties: `_content_source`. This is metadata used by Tina to 
+connect rendered component to data from the Tina query that pulled this content from the CMS. 
 **`src/components/ViewAllBlogs.astro`**
 ```diff
 ---
